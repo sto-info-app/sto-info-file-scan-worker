@@ -1,0 +1,215 @@
+name: Lint and Test
+
+on:
+  pull_request:
+    branches:
+      - development
+      - 'epic/*'
+      - production
+    types: [opened, synchronize, reopened, ready_for_review]
+
+  push:
+    branches:
+      - development
+      - production
+
+permissions: {}
+
+env:
+  NODE_VERSION: 24.22.3
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check_changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      src_changed: ${{ steps.filter.outputs.src_changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            src_changed:
+              - 'src/**'
+              - 'config/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'tsconfig.json'
+              - 'jest.config.mjs'
+
+  dependabot_note:
+    needs: check_changes
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+
+    steps:
+      - name: Comment on Dependabot PR
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const issue_number = context.issue.number;
+
+            const commentLines = [
+              "### CI skipped for Dependabot PRs",
+              "",
+              "This repository skips the full pipeline on Dependabot PRs, matching",
+              "the rest of the project so that one dependency update behaves the",
+              "same way whichever repository it lands in.",
+              "",
+              "For this reason:",
+              "- Dependency installation, linting, tests, and builds are intentionally **skipped**",
+              "- Dependency security is still covered by **Dependabot alerts**, the",
+              "  scheduled **Dependency Audit** workflow, and **Dependency Review** on the PR",
+              "- Full CI runs for all human-authored PRs",
+              "",
+              "This behaviour is intentional and documented to avoid misleading CI failures."
+            ];
+
+            const commentBody = commentLines.join("\n");
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner,
+              repo,
+              issue_number
+            });
+
+            const alreadyCommented = comments.some(c =>
+              c.body.includes("CI skipped for Dependabot PRs")
+            );
+
+            if (!alreadyCommented) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body: commentBody
+              });
+            }
+
+  lint_and_test:
+    name: 'Lint and Test'
+    needs: check_changes
+    # Skip if dependabot
+    # Skip draft PRs
+    # ONLY RUN if src_changed is true OR if it's a push (to keep badges updated)
+    if: |
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      (needs.check_changes.outputs.src_changed == 'true' || github.event_name == 'push') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Resolve cache toggle
+        id: cache-toggle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          value=$(gh api repos/$REPO/actions/variables/CACHE_NODE_MODULES --jq '.value' 2>/dev/null || echo '')
+          if [ -z "$value" ]; then
+            value=true
+          fi
+          echo "use_cache=$value" >> "$GITHUB_OUTPUT"
+
+      - name: Load & cache dependencies
+        uses: ./.github/actions/cached-dependencies
+        with:
+          use-cache: ${{ steps.cache-toggle.outputs.use_cache }}
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Run Linter
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Run Tests (with coverage)
+        run: npm run test:cov
+
+      - name: Verify coverage exists
+        run: test -f reports/coverage/lcov.info
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        with:
+          files: reports/coverage/lcov.info
+          fail_ci_if_error: false
+
+      - name: Upload test results to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        with:
+          files: reports/junit/junit.xml
+          report_type: test_results
+          fail_ci_if_error: false
+
+      - name: SonarQube Cloud Scan
+        # Skip for Dependabot PRs (no code changes, avoids errors)
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          args: >
+            -Dproject.settings=sonar-project.properties
+            -Dsonar.javascript.lcov.reportPaths=reports/coverage/lcov.info
+            -Dsonar.sources=src
+            -Dsonar.tests=src
+            -Dsonar.test.inclusions=**/*.spec.ts
+            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/coverage/**,**/reports/**,**/*.spec.ts,**/*.test.ts
+            -Dsonar.coverage.exclusions=src/main.ts,src/database/migrations/**,src/**/index.ts,src/app.module.ts,src/**/*.module.ts,src/**/*.dto.ts,src/**/*.entity.ts,src/**/*.interface.ts,src/**/*.interfaces.ts,src/**/*.enum.ts,src/**/*.constant.ts,src/**/*.constants.ts,src/**/tests/**,src/**/test/**,src/**/__tests__/**
+            -Dsonar.issue.ignore.multicriteria=e1,e2
+            -Dsonar.issue.ignore.multicriteria.e1.ruleKey=typescript:S1313
+            -Dsonar.issue.ignore.multicriteria.e1.resourceKey=**/*.spec.ts,**/*.test.ts,**/__tests__/**,**/test/**,**/tests/**
+            -Dsonar.issue.ignore.multicriteria.e2.ruleKey=secrets:S6684
+            -Dsonar.issue.ignore.multicriteria.e2.resourceKey=**/*.spec.ts,**/*.test.ts,**/__tests__/**,**/test/**,**/tests/**
+
+      - name: Summarize Results
+        if: always()
+        run: npm run summary:ci
+        env:
+          CI_SUMMARY_FILE: ci-summary.md
+
+      - name: Post PR Comment
+        if: always() && github.event_name == 'pull_request'
+        uses: mshick/add-pr-comment@ec328af66588ab8f77cdeb2c264f14aba45bbf59 # v3.12.0.8.3.12.0
+        with:
+          message-path: ci-summary.md
+          allow-repeats: true
+
+      - name: Build (push only)
+        if: github.event_name == 'push'
+        run: npm run build
