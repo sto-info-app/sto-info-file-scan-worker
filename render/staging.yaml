@@ -1,10 +1,11 @@
-# Render Blueprint for the STO Info Staging project, "tribble": the Fleet
-# Community branch deployed whole. The same image and the same fixed values as
+# Render Blueprint for the STO Info Staging project, "tribble": the
+# development branch deployed whole, as the Fleet Community branch was before
+# it merged. The same image and the same fixed values as
 # render/production.yaml, which says why each is what it is; what differs is
 # the branch, the environment, and that its database and Redis are the staging
 # backend's, declared in that repository's blueprint and so set here by hand.
-# A Blueprint instance reads this file from the sr/sc-1036-fleet-community
-# branch, with its path given in the dashboard's Blueprint Path field.
+# A Blueprint instance reads this file from the development branch, with its
+# path given in the dashboard's Blueprint Path field.
 
 services:
   - type: worker
@@ -16,7 +17,7 @@ services:
     # signatures loaded; on 512 MB the container is killed without a word a
     # few minutes after clamd starts.
     plan: standard
-    branch: sr/sc-1036-fleet-community
+    branch: development
     # Deployed by hand, after the backend: its first migration needs the
     # backend's tables.
     autoDeployTrigger: off
