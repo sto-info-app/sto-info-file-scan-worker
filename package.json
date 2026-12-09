@@ -48,8 +48,8 @@
     "verify": "npm audit --audit-level=high --omit=dev && npm run lint && npm run format:check && npm run test:cov && npm run build"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1183.0",
-    "@aws-sdk/client-secrets-manager": "^3.1182.0",
+    "@aws-sdk/client-s3": "^3.1187.0",
+    "@aws-sdk/client-secrets-manager": "^3.1187.0",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
@@ -57,16 +57,16 @@
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/schedule": "^12.0.4",
     "@nestjs/typeorm": "^12.0.3",
-    "bullmq": "^6.7.10",
+    "bullmq": "^6.7.13",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cross-env": "^10.1.0",
     "dotenv": "^18.0.10",
-    "ioredis": "^6.1.0",
+    "ioredis": "^6.1.1",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "typeorm": "^1.1.3"
+    "typeorm": "^1.1.4"
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
@@ -79,16 +79,16 @@
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
     "@types/supertest": "^7.2.1",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "eslint": "^10.16.0",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
     "jest-junit": "^17.0.0",
-    "lint-staged": "^17.6.3",
-    "prettier": "^3.10.1",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
     "rimraf": "^6.1.4",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
@@ -97,8 +97,8 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "glob@>=9.0.0 <14.0.2": "^14.0.6",
-    "minimatch@>=7.0.0 <11.0.1": "^11.0.8",
+    "glob@>=9.0.0 <14.0.6": "^14.0.6",
+    "minimatch@>=7.0.0 <11.0.10": "^11.0.10",
     "qs": "^6.17.1"
   },
   "lint-staged": {
