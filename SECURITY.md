@@ -1,6 +1,6 @@
 # Security Policy
 
-This file is the repository's security *policy*: how vulnerabilities are
+This file is the repository's security _policy_: how vulnerabilities are
 reported, which versions are supported, and what runs automatically against
 every change. What the worker process itself is allowed to do — its
 credentials, what it never logs, why it fails closed — is in
@@ -40,14 +40,14 @@ The `development` branch is the primary target for all security fixes. Productio
 This repository employs several layers of automated testing to identify
 vulnerabilities early in the development lifecycle.
 
-| Workflow | Trigger | What it does |
-| --- | --- | --- |
-| [Dependency Audit](.github/workflows/audit.yml) | PR touching `package.json`/`package-lock.json`, push, daily schedule | `npm audit --audit-level=high --omit=dev`, the same gate `npm run verify` runs locally |
-| [CodeQL](.github/workflows/codeql.yml) | PR, push, schedule | Static analysis of the TypeScript sources |
-| [Dependency Review](.github/workflows/dependency-review.yml) | PR | Blocks a PR that introduces a dependency with a known advisory |
-| [OpenSSF Scorecard](.github/workflows/openssf-scorecard.yml) | Schedule | Supply-chain posture of the repository itself |
-| [DCO](.github/workflows/dco.yml) | PR | Every commit carries a `Signed-off-by` trailer |
-| [Mutation Testing](.github/workflows/mutation-testing.yml) and [incremental](.github/workflows/mutation-testing-incremental.yml) | Weekly schedule, and per-PR on changed files | Stryker, proving the 100% coverage gate is real rather than nominal |
+| Workflow                                                                                                                         | Trigger                                                              | What it does                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [Dependency Audit](.github/workflows/audit.yml)                                                                                  | PR touching `package.json`/`package-lock.json`, push, daily schedule | `npm audit --audit-level=high --omit=dev`, the same gate `npm run verify` runs locally |
+| [CodeQL](.github/workflows/codeql.yml)                                                                                           | PR, push, schedule                                                   | Static analysis of the TypeScript sources                                              |
+| [Dependency Review](.github/workflows/dependency-review.yml)                                                                     | PR                                                                   | Blocks a PR that introduces a dependency with a known advisory                         |
+| [OpenSSF Scorecard](.github/workflows/openssf-scorecard.yml)                                                                     | Schedule                                                             | Supply-chain posture of the repository itself                                          |
+| [DCO](.github/workflows/dco.yml)                                                                                                 | PR                                                                   | Every commit carries a `Signed-off-by` trailer                                         |
+| [Mutation Testing](.github/workflows/mutation-testing.yml) and [incremental](.github/workflows/mutation-testing-incremental.yml) | Weekly schedule, and per-PR on changed files                         | Stryker, proving the 100% coverage gate is real rather than nominal                    |
 
 ### What this repository does not run, and why
 
@@ -75,7 +75,7 @@ updates grouped into a single PR per ecosystem.
 
 Both the production audit gate (`npm audit --audit-level=high --omit=dev`)
 and the full audit (`npm audit`) report **zero advisories at any severity**
-(last verified 2026-11-22). The `deepmerge` advisory
+(last verified 2026-12-09). The `deepmerge` advisory
 [GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4),
 which Jest still brings in through `jest-config`, was withdrawn on
 2026-11-16; `deepmerge@4.3.1` is unchanged.
@@ -90,26 +90,44 @@ This repository carries three overrides:
   [GHSA-6pq8-jhm2-2vcw](https://github.com/advisories/GHSA-6pq8-jhm2-2vcw).
   `typed-rest-client@2.3.1` (via `@stryker-mutator/core`) exact-pins
   `qs@6.15.1`; the global override keeps the tree on a release patched
-  against all four. Re-checked 2026-11-22: `@stryker-mutator/core@10.1.1` is
+  against all four. Re-checked 2026-12-09: `@stryker-mutator/core@10.1.1` is
   still the newest Stryker and still pins `typed-rest-client@~2.3.0`, so the
   override stays until Stryker takes `typed-rest-client@3`.
-- `glob@>=9.0.0 <14.0.2` → `^14.0.6` (added 2026-11-13), remediating
+- `glob@>=9.0.0 <14.0.6` → `^14.0.6` (added 2026-11-13; key widened from
+  `<14.0.2` on 2026-12-09), remediating
   [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)
-  (moderate; an aborted glob walk keeps traversing the filesystem). The
-  advisory covers every release from `9.0.0` to `14.0.1` and was not
-  backported. Development tree only: `test-exclude@7.0.2` (under
-  `babel-plugin-istanbul`) asks for `glob@^10` and `@jest/reporters@30.5.2`
-  for `glob@^13`. The key is scoped to the vulnerable range, so it stops
-  matching, and can be deleted, once both ask for `14.0.2` or later.
-- `minimatch@>=7.0.0 <11.0.1` → `^11.0.8` (added 2026-11-13), remediating
+  (moderate; an aborted glob walk keeps traversing the filesystem),
+  [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c)
+  (moderate; `ignore` patterns skip the brace-expansion limit) and
+  [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)
+  (moderate, published 2026-12-04; an absolute `ignore` pattern is skipped
+  when the `root` or `cwd` path contains braces). Together they cover every
+  release up to `14.0.5`, and none was backported. Development tree only:
+  `test-exclude@7.0.2` (under `babel-plugin-istanbul`) asks for `glob@^10`
+  and `@jest/reporters@30.5.2` for `glob@^13`. The key is scoped to the
+  vulnerable range, so it stops matching, and can be deleted, once both ask
+  for `14.0.6` or later.
+- `minimatch@>=7.0.0 <11.0.10` → `^11.0.10` (added 2026-11-13; key widened
+  from `<11.0.1` and floor raised from `^11.0.8` on 2026-12-09), remediating
   [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
-  (moderate; denial of service through pattern-part amplification). The
-  advisory covers `7.0.0` to `11.0.0` and was not backported to the 9.x or
-  10.x lines. Development tree only: `eslint@10.14.0`,
-  `@eslint/config-array`, `@typescript-eslint/typescript-estree@8.72.2` and
-  `@stryker-mutator/core@10.1.1` all ask for `minimatch@^10`. The same scoping
+  (moderate; denial of service through pattern-part amplification, `7.0.0`
+  to `11.0.0`),
+  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)
+  (moderate; `minimatch.escape()` output can match more or less than its
+  input, `7.4.0` to `11.0.7`) and
+  [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)
+  (low, published 2026-12-04; a `__proto__` pattern bypasses the matcher
+  cache's key weighting, `11.0.6` to `11.0.9`). None was backported to the
+  9.x or 10.x lines. Development tree only: `eslint@10.14.0`,
+  `@eslint/config-array`, `@typescript-eslint/typescript-estree` and
+  `@stryker-mutator/core@10.1.1` all ask for `minimatch@^10`, and
+  `@nestjs/cli@12.0.15` exact-pins `minimatch@11.0.9`, the copy GitHub
+  alerted on. Every copy now resolves to `11.0.12`. The same scoping
   applies: delete the entry when `npm ls minimatch` shows nothing below
-  `11.0.1` without it.
+  `11.0.10` without it.
+
+Each of the three overrides was re-confirmed on 2026-12-09 by removing it,
+resolving the tree again and re-auditing: without it, its advisories return.
 
 Both scoped overrides move a dependency across a major version from what its
 parent declared, so lint, the build and the full test suite with coverage
@@ -180,7 +198,7 @@ Eleven further overrides (`@babel/core`, `diff`, `form-data`, `handlebars`,
 `serialize-javascript`, `uuid`) were removed on 2026-09-19 after each was
 checked against the resolved tree. Four named packages that are not in the
 dependency tree at all; four duplicated the version npm already resolved; and
-two — `multer` and `picomatch` — were holding packages *below* the version
+two — `multer` and `picomatch` — were holding packages _below_ the version
 their own parents asked for, `multer@2.2.0` against the `2.4.0` that
 `@nestjs/platform-express` requires. Removing them raised every affected
 package and lowered none.
