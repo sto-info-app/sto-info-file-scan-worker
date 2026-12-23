@@ -75,7 +75,7 @@ updates grouped into a single PR per ecosystem.
 
 Both the production audit gate (`npm audit --audit-level=high --omit=dev`)
 and the full audit (`npm audit`) report **zero advisories at any severity**
-(last verified 2026-12-17). The `deepmerge` advisory
+(last verified 2026-12-23). The `deepmerge` advisory
 [GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4),
 which Jest still brings in through `jest-config`, was withdrawn on
 2026-11-16; `deepmerge@4.3.1` is unchanged.
@@ -96,7 +96,7 @@ This repository carries three overrides:
   [GHSA-6pq8-jhm2-2vcw](https://github.com/advisories/GHSA-6pq8-jhm2-2vcw).
   `typed-rest-client@2.3.1` (via `@stryker-mutator/core`) exact-pins
   `qs@6.15.1`; the global override keeps the tree on a release patched
-  against all four. Re-checked 2026-12-09: `@stryker-mutator/core@10.1.1` is
+  against all four. Re-checked 2026-12-23: `@stryker-mutator/core@10.2.0` is
   still the newest Stryker and still pins `typed-rest-client@~2.3.0`, so the
   override stays until Stryker takes `typed-rest-client@3`.
 - `glob@>=9.0.0 <14.0.6` → `^14.0.6` (added 2026-11-13; key widened from
@@ -132,7 +132,7 @@ This repository carries three overrides:
   applies: delete the entry when `npm ls minimatch` shows nothing below
   `11.0.10` without it.
 
-Each of the three overrides was re-confirmed on 2026-12-09 by removing it,
+Each of the three overrides was re-confirmed on 2026-12-23 by removing it,
 resolving the tree again and re-auditing: without it, its advisories return.
 
 Both scoped overrides move a dependency across a major version from what its
