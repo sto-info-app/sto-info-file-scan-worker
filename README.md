@@ -91,7 +91,7 @@ dependency overrides this repository carries — is in [SECURITY.md](SECURITY.md
 
 ### Prerequisites
 
-- Node.js 24.22.3 or later 24.x (pinned in `.nvmrc`; 24.22.3 is the November 2026 security release)
+- Node.js 24.24.0 or later 24.x (pinned in `.nvmrc`; 24.24.0 is the December 2026 security release)
 - npm 11.x (bundled with Node.js 24)
 - PostgreSQL 18, the same instance as the backend
 - Redis 7, for BullMQ
