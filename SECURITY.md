@@ -75,7 +75,8 @@ updates grouped into a single PR per ecosystem.
 
 Both the production audit gate (`npm audit --audit-level=high --omit=dev`)
 and the full audit (`npm audit`) report **zero advisories at any severity**
-(last verified 2026-12-23). The `deepmerge` advisory
+(last verified 2026-12-29; Dependabot had no open alerts that day). The
+`deepmerge` advisory
 [GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4),
 which Jest still brings in through `jest-config`, was withdrawn on
 2026-11-16; `deepmerge@4.3.1` is unchanged.
@@ -96,7 +97,7 @@ This repository carries three overrides:
   [GHSA-6pq8-jhm2-2vcw](https://github.com/advisories/GHSA-6pq8-jhm2-2vcw).
   `typed-rest-client@2.3.1` (via `@stryker-mutator/core`) exact-pins
   `qs@6.15.1`; the global override keeps the tree on a release patched
-  against all four. Re-checked 2026-12-23: `@stryker-mutator/core@10.2.0` is
+  against all four. Re-checked 2026-12-29: `@stryker-mutator/core@10.3.0` is
   still the newest Stryker and still pins `typed-rest-client@~2.3.0`, so the
   override stays until Stryker takes `typed-rest-client@3`.
 - `glob@>=9.0.0 <14.0.6` → `^14.0.6` (added 2026-11-13; key widened from
@@ -132,7 +133,7 @@ This repository carries three overrides:
   applies: delete the entry when `npm ls minimatch` shows nothing below
   `11.0.10` without it.
 
-Each of the three overrides was re-confirmed on 2026-12-23 by removing it,
+Each of the three overrides was re-confirmed on 2026-12-29 by removing it,
 resolving the tree again and re-auditing: without it, its advisories return.
 
 Both scoped overrides move a dependency across a major version from what its
@@ -146,7 +147,12 @@ which GitHub withdrew on 2026-10-22. `js-yaml@3` (under
 `@istanbuljs/load-nyc-config`) is back on the `argparse@1` it declares, and
 `npm audit` does not report it.
 
-### TypeScript stays on `~6.0.3` (re-checked 2026-11-13)
+### TypeScript stays on `~6.0.3` (re-checked 2026-12-29)
+
+On 2026-12-29 `typescript@7.1.2` is the latest release, and the three gates
+below still hold: `@nestjs/cli@12.1.0` bundles `typescript ~6.0.2`,
+`ts-jest@29.4.16` declares `<7` and `@typescript-eslint/parser@8.79.0`
+declares `<6.1.0`.
 
 Dependabot bumped `typescript` to `7.0.2` on 2026-09-21. The CI pipeline is
 skipped on Dependabot PRs, so nothing caught that `nest build` fails outright
@@ -198,6 +204,18 @@ the SNI (CVE-2026-123872). The worker moved to **Node.js `24.22.3`** in
 `.nvmrc`, the `Dockerfile` `ARG`, the engine range and every workflow. The
 new base image tag also makes the next build pull a fresh
 `node:24.22.3-bookworm-slim`.
+
+### Node.js 24.24.0 (2026-12-29)
+
+Node.js 24.24.0, released on 2026-12-07, is a security release with four
+high-severity fixes: an HTTP/2 use-after-free while a file is being sent
+(CVE-2026-143941), TLS renegotiation keeping a stale `authorized` flag
+(CVE-2026-143942), bracketed IPv6 server identities in TLS hostname checks
+(CVE-2026-143943) and prompts while parsing public PEM keys
+(CVE-2026-143948), plus eleven moderate TLS, HTTP/2 and HTTPS fixes. The
+worker makes outbound TLS calls to AWS and clamd, so it moved to
+**Node.js `24.24.0`** in `.nvmrc`, the `Dockerfile` `ARG`, the engine range
+and every workflow. The next build pulls `node:24.24.0-bookworm-slim`.
 
 Eleven further overrides (`@babel/core`, `diff`, `form-data`, `handlebars`,
 `js-yaml`, `lodash`, `multer`, `path-to-regexp`, `picomatch`,
